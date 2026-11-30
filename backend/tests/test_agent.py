@@ -42,6 +42,13 @@ def nomes_ferramentas(r):
     return [f.nome for f in r.debug.ferramentas]
 
 
+def test_pergunta_desconhecida_pede_esclarecimento(conversa):
+    r = conversa("Quem ganhou a copa de 1994?")
+    assert "reformular" in r.resposta.lower()
+    assert "buscar_conhecimento" not in nomes_ferramentas(r)
+    assert r.sugestoes
+
+
 # --- NLU --------------------------------------------------------------------
 @pytest.mark.parametrize("texto,intencao", [
     ("Quanto tá o botijão de 13?", "consultar_preco"),

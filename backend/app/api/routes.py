@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 import time
+from datetime import date, timedelta
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Body, Header, HTTPException, Query
@@ -210,16 +211,18 @@ def pedidos_entregues(dias: int = Query(1, ge=1, le=90), x_flow_token: Optional[
     if config.FLOW_AUTOMACAO_TOKEN and x_flow_token != config.FLOW_AUTOMACAO_TOKEN:
         raise HTTPException(401, "Token de automação inválido.")
     with conn_rw() as c:
-        ref = c.execute("SELECT MAX(COALESCE(previsao_entrega, criado_em)) FROM pedidos WHERE status = 'entregue'").fetchone()[0]
-        if not ref:
-            return {"pedidos": []}
+        # Dias completos anteriores a hoje: dias=1 retorna somente ontem.
+        # Usar a ultima entrega como referencia repetia pedidos antigos diariamente.
+        hoje = date.today()
+        inicio = hoje - timedelta(days=dias)
         rows = c.execute(
             """SELECT pe.id, pe.numero, cl.nome AS cliente_nome, cl.email, cl.telefone
                FROM pedidos pe JOIN clientes cl ON cl.id = pe.cliente_id
                WHERE pe.status = 'entregue'
-                 AND datetime(COALESCE(pe.previsao_entrega, pe.criado_em)) > datetime(?, ?)
+                 AND date(COALESCE(pe.previsao_entrega, pe.criado_em)) >= date(?)
+                 AND date(COALESCE(pe.previsao_entrega, pe.criado_em)) < date(?)
                ORDER BY COALESCE(pe.previsao_entrega, pe.criado_em) DESC""",
-            (ref, f"-{dias} days")).fetchall()
+            (inicio.isoformat(), hoje.isoformat())).fetchall()
         out = []
         for r in rows:
             itens = [dict(i) for i in c.execute(

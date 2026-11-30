@@ -130,6 +130,9 @@ async function main() {
   }
 
   console.log("\nMarkdown:");
+  const desconhecida = await mockApi.criarConversa();
+  const esclarecimento = await chat(desconhecida.conversa_id, "Quem ganhou a copa de 1994?");
+  confere(esclarecimento.resposta.includes("reformular") && esclarecimento.debug?.chunks.length === 0, "pergunta desconhecida pede esclarecimento sem resposta aleatoria");
   const html = renderToStaticMarkup(
     <Markdown texto={"**Pedido** `RV-1`\n\n| Item | Qtd |\n|---|---|\n| GLP 13KG | 2 |\n\n- a\n- b\n\nconsultar_pedido e _itálico_\n<script>alert(1)</script>\n[x](javascript:alert(1))"} />,
   );

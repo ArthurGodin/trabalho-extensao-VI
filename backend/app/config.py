@@ -31,6 +31,6 @@ REVGAS_API_KEY = os.getenv("REVGAS_API_KEY", "")
 REVGAS_MODO = (os.getenv("REVGAS_MODO") or "dryrun").lower()
 
 # --- n8n / automações ---
-N8N_WEBHOOK_URL = os.getenv("N8N_WEBHOOK_URL", "")
-N8N_HANDOFF_WEBHOOK_URL = os.getenv("N8N_HANDOFF_WEBHOOK_URL", "")
+N8N_WEBHOOK_URL = os.getenv("N8N_WEBHOOK_URL", "").strip()
+N8N_HANDOFF_WEBHOOK_URL = os.getenv("N8N_HANDOFF_WEBHOOK_URL", "").strip()
 FLOW_AUTOMACAO_TOKEN = os.getenv("FLOW_AUTOMACAO_TOKEN", "")

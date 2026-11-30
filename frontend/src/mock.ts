@@ -760,6 +760,12 @@ function responder(e: Estado, conv: ConversaMock, texto: string): { saida: Saida
   };
 
   switch (n.intencao) {
+    case "outro":
+      s.resposta = "Não entendi com segurança o que você precisa. Posso ajudar com **gás, água, entregas e pagamentos**. Pode reformular? Experimente uma das sugestões abaixo ou peça um atendente.";
+      s.sugestoes = ["Preço do P13", "Quero 1 galão de água", "Quero falar com um atendente"];
+      s.tecnicas.push("pedido_esclarecimento");
+      break;
+
     case "fazer_pedido":
       fluxoVenda(e, conv, s, texto);
       break;
