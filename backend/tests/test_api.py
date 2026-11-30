@@ -166,7 +166,18 @@ def test_leads_metricas_e_patch(client):
     assert m["conversas"] >= 1 and isinstance(m["intencoes_top"], list)
 
 
-def test_pedidos_entregues(client):
+def test_pedidos_entregues(client, monkeypatch):
+    from datetime import date, timedelta
+    from app.api import routes
+    from app.agent.deps import conn_rw
+
+    with conn_rw() as c:
+        ultima = c.execute("SELECT MAX(COALESCE(previsao_entrega, criado_em)) FROM pedidos WHERE status = 'entregue'").fetchone()[0]
+    class DataFixa(date):
+        @classmethod
+        def today(cls):
+            return date.fromisoformat(ultima[:10]) + timedelta(days=1)
+    monkeypatch.setattr(routes, "date", DataFixa)
     j = client.get("/api/automacoes/pedidos-entregues?dias=1").json()
     assert "pedidos" in j and j["pedidos"]
     p = j["pedidos"][0]
@@ -178,6 +189,31 @@ def test_pedidos_entregues(client):
         assert client.get("/api/automacoes/pedidos-entregues", headers={"X-Flow-Token": "segredo-de-teste"}).status_code == 200
     finally:
         config.FLOW_AUTOMACAO_TOKEN = ""
+
+
+def test_pos_venda_exclui_hoje_e_entregas_antigas(client, monkeypatch):
+    from datetime import date
+    from app.api import routes
+    from app.agent.deps import conn_rw
+
+    class DataFixa(date):
+        @classmethod
+        def today(cls):
+            return date(2040, 1, 10)
+    monkeypatch.setattr(routes, "date", DataFixa)
+    with conn_rw() as c:
+        originais = c.execute("SELECT id, numero, previsao_entrega FROM pedidos WHERE status = 'entregue' ORDER BY id LIMIT 3").fetchall()
+        for row, dia in zip(originais, ("2040-01-09 00:00:00", "2040-01-10 00:00:00", "2040-01-08 23:59:59")):
+            c.execute("UPDATE pedidos SET previsao_entrega = ? WHERE id = ?", (dia, row["id"]))
+    try:
+        numeros = {p["numero"] for p in client.get("/api/automacoes/pedidos-entregues?dias=1").json()["pedidos"]}
+        assert numeros == {originais[0]["numero"]}
+        numeros = {p["numero"] for p in client.get("/api/automacoes/pedidos-entregues?dias=2").json()["pedidos"]}
+        assert numeros == {originais[0]["numero"], originais[2]["numero"]}
+    finally:
+        with conn_rw() as c:
+            for row in originais:
+                c.execute("UPDATE pedidos SET previsao_entrega = ? WHERE id = ?", (row["previsao_entrega"], row["id"]))
 
 
 def test_webhooks_n8n(client, monkeypatch):

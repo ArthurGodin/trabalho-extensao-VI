@@ -4,6 +4,7 @@ import { api, USE_MOCK, type RevgasStatus } from "./api";
 import ChatPage from "./pages/ChatPage";
 import AtendentePage from "./pages/AtendentePage";
 import GestorPage from "./pages/GestorPage";
+import GuiaUso from "./components/GuiaUso";
 
 type Saude = { estado: "carregando" } | { estado: "ok"; modo: string } | { estado: "offline" };
 
@@ -76,6 +77,7 @@ export default function App() {
           <StatusServidor />
         </div>
       </header>
+      <GuiaUso />
       <main className="conteudo">
         <Routes>
           <Route path="/" element={<ChatPage />} />

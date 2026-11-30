@@ -534,6 +534,13 @@ def _roteador_regras(ctx: Contexto, texto: str, res: nlu.NLUResult) -> tuple[str
         ctx.guardrails.append({"regra": "sentimento_negativo", "acao": "handoff"})
         return _fazer_handoff(ctx, "Reclamação / cliente insatisfeito"), []
 
+    if intencao == "outro" and not res.entidades.produto and not _assunto(texto) and not _reescrever_followup(ctx, texto):
+        ctx.tec("pedido_esclarecimento")
+        return ("Não entendi com segurança o que você precisa. Sou o assistente da Flow Gás e ajudo com "
+                "**gás, água, entregas, pagamentos e atendimento**.\n\n"
+                "Pode reformular? Por exemplo: *Quanto custa o P13?*, *Quero um galão de água* "
+                "ou *Quero falar com um atendente*.", sug)
+
     handler = {
         "saudacao": _r_saudacao,
         "consultar_preco": _r_preco,
